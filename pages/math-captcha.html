@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math CAPTCHA - Test Page</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <style>
+        .math-captcha {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .math-question {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: #f1f5f9;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            border: 2px solid var(--border);
+            user-select: none;
+            letter-spacing: 2px;
+        }
+        .math-input {
+            width: 100px;
+            font-size: 1.25rem;
+            text-align: center;
+            padding: 0.65rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+        }
+        .math-input:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+        .refresh-btn {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: background 0.2s;
+        }
+        .refresh-btn:hover {
+            background: #f1f5f9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">&larr; Back to Dashboard</a>
+
+        <div class="page-header">
+            <h1>Math CAPTCHA</h1>
+            <p>Simple arithmetic challenges &mdash; pure JavaScript, no API keys needed</p>
+        </div>
+
+        <div class="key-info">
+            <strong>Self-hosted:</strong> No external services required. Works offline with <code>file://</code> protocol.
+        </div>
+
+        <!-- Addition -->
+        <div class="card">
+            <h2>Addition Challenge</h2>
+            <p class="description">Solve a simple addition problem to prove you're human.</p>
+            <form id="form-add" onsubmit="return verifyMath(event, 'add')">
+                <div class="form-group">
+                    <label for="email-add">Email</label>
+                    <input type="email" id="email-add" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Solve this math problem:</label>
+                    <div class="math-captcha">
+                        <span class="math-question" id="question-add"></span>
+                        <span style="font-size:1.25rem; font-weight:700;">=</span>
+                        <input type="text" class="math-input" id="answer-add" autocomplete="off" required>
+                        <button type="button" class="refresh-btn" onclick="generateMath('add', 'addition')" title="New problem">&#x21bb;</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Submit</button>
+                <div id="status-add" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Mixed Operations -->
+        <div class="card">
+            <h2>Mixed Operations</h2>
+            <p class="description">Random mix of addition, subtraction, and multiplication.</p>
+            <form id="form-mixed" onsubmit="return verifyMath(event, 'mixed')">
+                <div class="form-group">
+                    <label for="name-mixed">Name</label>
+                    <input type="text" id="name-mixed" name="name" placeholder="John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="message-mixed">Message</label>
+                    <textarea id="message-mixed" name="message" rows="3" placeholder="Your message..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Solve to continue:</label>
+                    <div class="math-captcha">
+                        <span class="math-question" id="question-mixed"></span>
+                        <span style="font-size:1.25rem; font-weight:700;">=</span>
+                        <input type="text" class="math-input" id="answer-mixed" autocomplete="off" required>
+                        <button type="button" class="refresh-btn" onclick="generateMath('mixed', 'mixed')" title="New problem">&#x21bb;</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Send Message</button>
+                <div id="status-mixed" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Multi-step -->
+        <div class="card">
+            <h2>Multi-step Challenge</h2>
+            <p class="description">Must solve 3 problems in a row before the form unlocks.</p>
+            <form id="form-multi" onsubmit="return submitMulti(event)">
+                <div class="form-group">
+                    <label for="email-multi">Email</label>
+                    <input type="email" id="email-multi" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Problem <span id="multi-step">1</span> of 3:</label>
+                    <div class="math-captcha">
+                        <span class="math-question" id="question-multi"></span>
+                        <span style="font-size:1.25rem; font-weight:700;">=</span>
+                        <input type="text" class="math-input" id="answer-multi" autocomplete="off" required>
+                        <button type="button" class="btn btn-primary" onclick="checkMultiStep()" style="padding:0.5rem 1rem;">Check</button>
+                    </div>
+                </div>
+                <div style="margin: 0.75rem 0;">
+                    <span id="multi-progress">Progress: &#9744; &#9744; &#9744;</span>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-multi" disabled>Submit (Locked)</button>
+                <div id="status-multi" class="status-box"></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        var captchaData = {};
+        var multiState = { step: 0, total: 3 };
+
+        function generateMath(id, type) {
+            var a, b, op, question, answer;
+
+            if (type === 'addition') {
+                a = randInt(10, 99);
+                b = randInt(1, 50);
+                question = a + ' + ' + b;
+                answer = a + b;
+            } else {
+                var ops = ['+', '-', '×'];
+                op = ops[randInt(0, 2)];
+                if (op === '+') {
+                    a = randInt(10, 99);
+                    b = randInt(1, 50);
+                    question = a + ' + ' + b;
+                    answer = a + b;
+                } else if (op === '-') {
+                    a = randInt(20, 99);
+                    b = randInt(1, a);
+                    question = a + ' - ' + b;
+                    answer = a - b;
+                } else {
+                    a = randInt(2, 12);
+                    b = randInt(2, 12);
+                    question = a + ' × ' + b;
+                    answer = a * b;
+                }
+            }
+
+            captchaData[id] = answer;
+            document.getElementById('question-' + id).textContent = question;
+            document.getElementById('answer-' + id).value = '';
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function verifyMath(e, id) {
+            e.preventDefault();
+            var userAnswer = parseInt(document.getElementById('answer-' + id).value, 10);
+            var el = document.getElementById('status-' + id);
+
+            if (userAnswer === captchaData[id]) {
+                el.className = 'status-box show status-success';
+                el.innerHTML = '<strong>Correct! Form submitted.</strong>';
+            } else {
+                el.className = 'status-box show status-error';
+                el.innerHTML = '<strong>Wrong answer!</strong> Try again.';
+                generateMath(id, id === 'add' ? 'addition' : 'mixed');
+            }
+            return false;
+        }
+
+        // Multi-step
+        function checkMultiStep() {
+            var userAnswer = parseInt(document.getElementById('answer-multi').value, 10);
+            var el = document.getElementById('status-multi');
+
+            if (userAnswer === captchaData['multi']) {
+                multiState.step++;
+                updateMultiProgress();
+
+                if (multiState.step >= multiState.total) {
+                    el.className = 'status-box show status-success';
+                    el.innerHTML = '<strong>All 3 challenges solved! Form unlocked.</strong>';
+                    document.getElementById('btn-multi').disabled = false;
+                    document.getElementById('btn-multi').textContent = 'Submit';
+                } else {
+                    el.className = 'status-box show status-info';
+                    el.innerHTML = '<strong>Correct!</strong> ' + (multiState.total - multiState.step) + ' more to go.';
+                    generateMath('multi', 'mixed');
+                }
+            } else {
+                el.className = 'status-box show status-error';
+                el.innerHTML = '<strong>Wrong!</strong> Try again.';
+                generateMath('multi', 'mixed');
+            }
+        }
+
+        function updateMultiProgress() {
+            var checks = '';
+            for (var i = 0; i < multiState.total; i++) {
+                checks += i < multiState.step ? '&#9745; ' : '&#9744; ';
+            }
+            document.getElementById('multi-progress').innerHTML = 'Progress: ' + checks;
+            document.getElementById('multi-step').textContent = Math.min(multiState.step + 1, multiState.total);
+        }
+
+        function submitMulti(e) {
+            e.preventDefault();
+            var el = document.getElementById('status-multi');
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>Form submitted successfully!</strong>';
+            return false;
+        }
+
+        // Initialize
+        generateMath('add', 'addition');
+        generateMath('mixed', 'mixed');
+        generateMath('multi', 'mixed');
+    </script>
+</body>
+</html>

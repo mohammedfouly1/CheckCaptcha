@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>reCAPTCHA v2 Checkbox - Test Page</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">&larr; Back to Dashboard</a>
+
+        <div class="page-header">
+            <h1>reCAPTCHA v2 &mdash; Checkbox</h1>
+            <p>"I'm not a robot" checkbox widget</p>
+        </div>
+
+        <div class="key-info">
+            <strong>Test Site Key:</strong> <code>6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI</code><br>
+            <strong>Test Secret Key:</strong> <code>6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe</code><br>
+            <small>Google's official test keys &mdash; always passes, shows warning banner. <a href="https://developers.google.com/recaptcha/docs/faq#id-like-to-run-automated-tests-with-recaptcha.-what-should-i-do" target="_blank">Docs</a></small>
+        </div>
+
+        <!-- Form 1: Light Theme (default) -->
+        <div class="card">
+            <h2>Light Theme (Default)</h2>
+            <p class="description">Standard reCAPTCHA v2 checkbox with light theme.</p>
+            <form id="form-light" onsubmit="return handleSubmit(event, 'form-light', 'status-light')">
+                <div class="form-group">
+                    <label for="email-light">Email</label>
+                    <input type="email" id="email-light" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="captcha-area">
+                    <div class="g-recaptcha"
+                         data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
+                         data-theme="light"
+                         data-callback="onSuccessLight"
+                         data-expired-callback="onExpiredLight">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-light" disabled>Submit</button>
+                <div id="status-light" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Form 2: Dark Theme -->
+        <div class="card">
+            <h2>Dark Theme</h2>
+            <p class="description">reCAPTCHA v2 checkbox with dark theme variant.</p>
+            <form id="form-dark" onsubmit="return handleSubmit(event, 'form-dark', 'status-dark')">
+                <div class="form-group">
+                    <label for="email-dark">Email</label>
+                    <input type="email" id="email-dark" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="captcha-area" style="background: #222; padding: 1rem; border-radius: 8px;">
+                    <div class="g-recaptcha"
+                         data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
+                         data-theme="dark"
+                         data-callback="onSuccessDark"
+                         data-expired-callback="onExpiredDark">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-dark" disabled>Submit</button>
+                <div id="status-dark" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Form 3: Compact Size -->
+        <div class="card">
+            <h2>Compact Size</h2>
+            <p class="description">Smaller reCAPTCHA widget using <code>data-size="compact"</code>.</p>
+            <form id="form-compact" onsubmit="return handleSubmit(event, 'form-compact', 'status-compact')">
+                <div class="form-group">
+                    <label for="email-compact">Email</label>
+                    <input type="email" id="email-compact" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="captcha-area">
+                    <div class="g-recaptcha"
+                         data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
+                         data-size="compact"
+                         data-callback="onSuccessCompact"
+                         data-expired-callback="onExpiredCompact">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-compact" disabled>Submit</button>
+                <div id="status-compact" class="status-box"></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Callback functions
+        function onSuccessLight(token) {
+            document.getElementById('btn-light').disabled = false;
+            showToken('status-light', token);
+        }
+        function onExpiredLight() {
+            document.getElementById('btn-light').disabled = true;
+        }
+        function onSuccessDark(token) {
+            document.getElementById('btn-dark').disabled = false;
+            showToken('status-dark', token);
+        }
+        function onExpiredDark() {
+            document.getElementById('btn-dark').disabled = true;
+        }
+        function onSuccessCompact(token) {
+            document.getElementById('btn-compact').disabled = false;
+            showToken('status-compact', token);
+        }
+        function onExpiredCompact() {
+            document.getElementById('btn-compact').disabled = true;
+        }
+
+        function showToken(statusId, token) {
+            var el = document.getElementById(statusId);
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>Verified!</strong> Token received:<div class="token-display">' + token + '</div>';
+        }
+
+        function handleSubmit(e, formId, statusId) {
+            e.preventDefault();
+            var el = document.getElementById(statusId);
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>Form submitted successfully!</strong> CAPTCHA token was included.';
+            return false;
+        }
+    </script>
+</body>
+</html>

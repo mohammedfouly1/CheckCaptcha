@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>hCaptcha - Test Page</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">&larr; Back to Dashboard</a>
+
+        <div class="page-header">
+            <h1>hCaptcha</h1>
+            <p>Privacy-focused CAPTCHA &mdash; checkbox widget with image challenges</p>
+        </div>
+
+        <div class="key-info">
+            <strong>Test Site Key (Publisher):</strong> <code>10000000-ffff-ffff-ffff-000000000001</code><br>
+            <strong>Test Secret Key:</strong> <code>0x0000000000000000000000000000000000000000</code><br>
+            <small>Official test keys &mdash; never challenges, always passes. <a href="https://docs.hcaptcha.com/#integration-testing-test-keys" target="_blank">Docs</a></small><br><br>
+            <strong>Important:</strong> hCaptcha requires HTTP/HTTPS &mdash; <code>file://</code> will not work. Run <code>python server.py</code> and open via <code>http://localhost:8000</code>.
+        </div>
+
+        <!-- Standard hCaptcha -->
+        <div class="card">
+            <h2>Standard Checkbox</h2>
+            <p class="description">Default hCaptcha widget. Click the checkbox to verify.</p>
+            <form id="form-standard" onsubmit="return handleSubmit(event, 'status-standard')">
+                <div class="form-group">
+                    <label for="email-1">Email</label>
+                    <input type="email" id="email-1" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="pass-1">Password</label>
+                    <input type="password" id="pass-1" name="password" placeholder="********" required>
+                </div>
+                <div class="captcha-area">
+                    <div class="h-captcha"
+                         data-sitekey="10000000-ffff-ffff-ffff-000000000001"
+                         data-callback="onSuccessStandard"
+                         data-expired-callback="onExpiredStandard">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-standard" disabled>Sign Up</button>
+                <div id="status-standard" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Dark Theme -->
+        <div class="card">
+            <h2>Dark Theme</h2>
+            <p class="description">hCaptcha with <code>data-theme="dark"</code>.</p>
+            <form id="form-dark" onsubmit="return handleSubmit(event, 'status-dark')">
+                <div class="form-group">
+                    <label for="email-2">Email</label>
+                    <input type="email" id="email-2" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="captcha-area" style="background: #222; padding: 1rem; border-radius: 8px;">
+                    <div class="h-captcha"
+                         data-sitekey="10000000-ffff-ffff-ffff-000000000001"
+                         data-theme="dark"
+                         data-callback="onSuccessDark"
+                         data-expired-callback="onExpiredDark">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-dark" disabled>Submit</button>
+                <div id="status-dark" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Compact Size -->
+        <div class="card">
+            <h2>Compact Size</h2>
+            <p class="description">hCaptcha with <code>data-size="compact"</code>.</p>
+            <form id="form-compact" onsubmit="return handleSubmit(event, 'status-compact')">
+                <div class="form-group">
+                    <label for="email-3">Email</label>
+                    <input type="email" id="email-3" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="captcha-area">
+                    <div class="h-captcha"
+                         data-sitekey="10000000-ffff-ffff-ffff-000000000001"
+                         data-size="compact"
+                         data-callback="onSuccessCompact"
+                         data-expired-callback="onExpiredCompact">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-compact" disabled>Submit</button>
+                <div id="status-compact" class="status-box"></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function onSuccessStandard(token) {
+            document.getElementById('btn-standard').disabled = false;
+            showToken('status-standard', token);
+        }
+        function onExpiredStandard() { document.getElementById('btn-standard').disabled = true; }
+
+        function onSuccessDark(token) {
+            document.getElementById('btn-dark').disabled = false;
+            showToken('status-dark', token);
+        }
+        function onExpiredDark() { document.getElementById('btn-dark').disabled = true; }
+
+        function onSuccessCompact(token) {
+            document.getElementById('btn-compact').disabled = false;
+            showToken('status-compact', token);
+        }
+        function onExpiredCompact() { document.getElementById('btn-compact').disabled = true; }
+
+        function showToken(id, token) {
+            var el = document.getElementById(id);
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>hCaptcha verified!</strong> Token:<div class="token-display">' + token + '</div>';
+        }
+
+        function handleSubmit(e, statusId) {
+            e.preventDefault();
+            var el = document.getElementById(statusId);
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>Form submitted successfully!</strong>';
+            return false;
+        }
+    </script>
+</body>
+</html>

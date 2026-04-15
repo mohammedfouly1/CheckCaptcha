@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image/Text CAPTCHA - Test Page</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <style>
+        .captcha-canvas-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .captcha-canvas {
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: not-allowed;
+        }
+        .captcha-input {
+            width: 160px;
+            font-size: 1.25rem;
+            text-align: center;
+            padding: 0.65rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+        .captcha-input:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+        .refresh-btn {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: background 0.2s;
+        }
+        .refresh-btn:hover {
+            background: #f1f5f9;
+        }
+        .difficulty-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .difficulty-selector button {
+            padding: 0.4rem 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .difficulty-selector button.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">&larr; Back to Dashboard</a>
+
+        <div class="page-header">
+            <h1>Image/Text CAPTCHA</h1>
+            <p>Distorted text on canvas &mdash; type the characters you see</p>
+        </div>
+
+        <div class="key-info">
+            <strong>Self-hosted:</strong> Canvas-rendered distorted text. No external API needed. Works offline.
+        </div>
+
+        <!-- Easy -->
+        <div class="card">
+            <h2>Standard Text CAPTCHA</h2>
+            <p class="description">Read the distorted characters and type them. Case-insensitive.</p>
+            <form id="form-standard" onsubmit="return verifyCaptcha(event, 'standard')">
+                <div class="form-group">
+                    <label for="email-std">Email</label>
+                    <input type="email" id="email-std" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Type the characters you see:</label>
+                    <div class="captcha-canvas-wrapper">
+                        <canvas id="canvas-standard" class="captcha-canvas" width="220" height="70"></canvas>
+                        <input type="text" class="captcha-input" id="answer-standard" autocomplete="off" maxlength="6" required>
+                        <button type="button" class="refresh-btn" onclick="generateCaptcha('standard', 'easy')" title="New CAPTCHA">&#x21bb;</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Submit</button>
+                <div id="status-standard" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Adjustable Difficulty -->
+        <div class="card">
+            <h2>Adjustable Difficulty</h2>
+            <p class="description">Choose distortion level. Higher = harder to read (more noise, rotation, overlap).</p>
+
+            <div class="difficulty-selector" id="difficulty-btns">
+                <button class="active" onclick="setDifficulty('easy', this)">Easy</button>
+                <button onclick="setDifficulty('medium', this)">Medium</button>
+                <button onclick="setDifficulty('hard', this)">Hard</button>
+            </div>
+
+            <form id="form-adjustable" onsubmit="return verifyCaptcha(event, 'adjustable')">
+                <div class="form-group">
+                    <label for="comment">Comment</label>
+                    <textarea id="comment" name="comment" rows="3" placeholder="Leave a comment..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Type the characters you see:</label>
+                    <div class="captcha-canvas-wrapper">
+                        <canvas id="canvas-adjustable" class="captcha-canvas" width="260" height="80"></canvas>
+                        <input type="text" class="captcha-input" id="answer-adjustable" autocomplete="off" maxlength="7" required>
+                        <button type="button" class="refresh-btn" onclick="generateCaptcha('adjustable', currentDifficulty)" title="New CAPTCHA">&#x21bb;</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Post Comment</button>
+                <div id="status-adjustable" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Numbers Only -->
+        <div class="card">
+            <h2>Numbers Only</h2>
+            <p class="description">CAPTCHA with digits only &mdash; useful for numeric verification codes.</p>
+            <form id="form-numbers" onsubmit="return verifyCaptcha(event, 'numbers')">
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="text" id="phone" name="phone" placeholder="+1 555-0123" required>
+                </div>
+                <div class="form-group">
+                    <label>Enter the numbers you see:</label>
+                    <div class="captcha-canvas-wrapper">
+                        <canvas id="canvas-numbers" class="captcha-canvas" width="200" height="70"></canvas>
+                        <input type="text" class="captcha-input" id="answer-numbers" autocomplete="off" maxlength="6" required>
+                        <button type="button" class="refresh-btn" onclick="generateCaptcha('numbers', 'numbers')" title="New CAPTCHA">&#x21bb;</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Verify</button>
+                <div id="status-numbers" class="status-box"></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        var captchaAnswers = {};
+        var currentDifficulty = 'easy';
+
+        var CHARS_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        var CHARS_DIGITS = '0123456789';
+
+        function generateText(length, charSet) {
+            var text = '';
+            for (var i = 0; i < length; i++) {
+                text += charSet.charAt(Math.floor(Math.random() * charSet.length));
+            }
+            return text;
+        }
+
+        function generateCaptcha(id, difficulty) {
+            var canvas = document.getElementById('canvas-' + id);
+            var ctx = canvas.getContext('2d');
+            var w = canvas.width, h = canvas.height;
+
+            var charSet = (difficulty === 'numbers') ? CHARS_DIGITS : CHARS_ALPHA;
+            var len = (difficulty === 'hard') ? 7 : 6;
+            var text = generateText(len, charSet);
+            captchaAnswers[id] = text;
+
+            // Background
+            ctx.fillStyle = '#f0f0f0';
+            ctx.fillRect(0, 0, w, h);
+
+            // Background noise
+            var noiseLevel = (difficulty === 'hard') ? 200 : (difficulty === 'medium') ? 100 : 40;
+            for (var i = 0; i < noiseLevel; i++) {
+                ctx.fillStyle = randomColor(150, 230);
+                ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+            }
+
+            // Noise lines
+            var lineCount = (difficulty === 'hard') ? 8 : (difficulty === 'medium') ? 5 : 2;
+            for (var i = 0; i < lineCount; i++) {
+                ctx.strokeStyle = randomColor(100, 200);
+                ctx.lineWidth = Math.random() * 2 + 1;
+                ctx.beginPath();
+                ctx.moveTo(Math.random() * w, Math.random() * h);
+                ctx.lineTo(Math.random() * w, Math.random() * h);
+                ctx.stroke();
+            }
+
+            // Draw characters
+            var fontSize = (difficulty === 'hard') ? 28 : 32;
+            var startX = 15;
+            var spacing = (w - 30) / text.length;
+
+            for (var i = 0; i < text.length; i++) {
+                ctx.save();
+                var x = startX + i * spacing;
+                var y = h / 2 + (Math.random() * 10 - 5);
+
+                ctx.translate(x, y);
+
+                var rotation = (difficulty === 'hard') ? (Math.random() - 0.5) * 0.8 :
+                               (difficulty === 'medium') ? (Math.random() - 0.5) * 0.4 :
+                               (Math.random() - 0.5) * 0.15;
+                ctx.rotate(rotation);
+
+                ctx.font = 'bold ' + fontSize + 'px ' + randomFont();
+                ctx.fillStyle = randomColor(30, 120);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // Slight skew for hard mode
+                if (difficulty === 'hard') {
+                    ctx.transform(1, Math.random() * 0.3 - 0.15, Math.random() * 0.3 - 0.15, 1, 0, 0);
+                }
+
+                ctx.fillText(text[i], 0, 0);
+                ctx.restore();
+            }
+
+            // Overlay noise lines
+            if (difficulty !== 'easy') {
+                for (var i = 0; i < 3; i++) {
+                    ctx.strokeStyle = randomColor(80, 160);
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(0, Math.random() * h);
+                    ctx.bezierCurveTo(w * 0.3, Math.random() * h, w * 0.7, Math.random() * h, w, Math.random() * h);
+                    ctx.stroke();
+                }
+            }
+
+            document.getElementById('answer-' + id).value = '';
+        }
+
+        function randomColor(min, max) {
+            var r = Math.floor(Math.random() * (max - min) + min);
+            var g = Math.floor(Math.random() * (max - min) + min);
+            var b = Math.floor(Math.random() * (max - min) + min);
+            return 'rgb(' + r + ',' + g + ',' + b + ')';
+        }
+
+        function randomFont() {
+            var fonts = ['Georgia', 'Courier New', 'Arial', 'Verdana', 'Times New Roman', 'Impact'];
+            return fonts[Math.floor(Math.random() * fonts.length)];
+        }
+
+        function verifyCaptcha(e, id) {
+            e.preventDefault();
+            var userAnswer = document.getElementById('answer-' + id).value.trim().toUpperCase();
+            var el = document.getElementById('status-' + id);
+
+            if (userAnswer === captchaAnswers[id]) {
+                el.className = 'status-box show status-success';
+                el.innerHTML = '<strong>Correct! Form submitted.</strong>';
+            } else {
+                el.className = 'status-box show status-error';
+                el.innerHTML = '<strong>Wrong characters!</strong> The answer was: <code>' + captchaAnswers[id] + '</code>. Try again.';
+                var diff = id === 'numbers' ? 'numbers' : (id === 'adjustable' ? currentDifficulty : 'easy');
+                generateCaptcha(id, diff);
+            }
+            return false;
+        }
+
+        function setDifficulty(level, btn) {
+            currentDifficulty = level;
+            var btns = document.querySelectorAll('#difficulty-btns button');
+            btns.forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            generateCaptcha('adjustable', level);
+        }
+
+        // Initialize
+        generateCaptcha('standard', 'easy');
+        generateCaptcha('adjustable', 'easy');
+        generateCaptcha('numbers', 'numbers');
+    </script>
+</body>
+</html>

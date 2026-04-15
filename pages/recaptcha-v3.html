@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>reCAPTCHA v3 Score-based - Test Page</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="https://www.google.com/recaptcha/api.js?render=6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></script>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">&larr; Back to Dashboard</a>
+
+        <div class="page-header">
+            <h1>reCAPTCHA v3 &mdash; Score-based</h1>
+            <p>No user interaction &mdash; returns a score from 0.0 (bot) to 1.0 (human)</p>
+        </div>
+
+        <div class="key-info">
+            <strong>Test Site Key:</strong> <code>6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI</code><br>
+            <small>v3 runs in the background with no widget. The badge appears at bottom-right. <a href="https://developers.google.com/recaptcha/docs/v3" target="_blank">Docs</a></small>
+        </div>
+
+        <!-- Method 1: Auto-bind to button -->
+        <div class="card">
+            <h2>Method 1: Auto-bind to Button</h2>
+            <p class="description">Add <code>g-recaptcha</code> class and <code>data-action</code> to a button.</p>
+            <form id="form-autobind" action="javascript:void(0);">
+                <div class="form-group">
+                    <label for="email-1">Email</label>
+                    <input type="email" id="email-1" name="email" placeholder="user@example.com" required>
+                </div>
+                <button class="g-recaptcha btn btn-primary"
+                        data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
+                        data-callback="onSubmitV3Auto"
+                        data-action="login">
+                    Login (v3 Auto)
+                </button>
+                <div id="status-auto" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Method 2: Programmatic execute -->
+        <div class="card">
+            <h2>Method 2: Programmatic Execute</h2>
+            <p class="description">Call <code>grecaptcha.execute(sitekey, {action})</code> on different actions.</p>
+
+            <div class="form-group">
+                <label>Choose an action to execute:</label>
+            </div>
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                <button class="btn btn-primary" onclick="executeV3('login')">Execute: login</button>
+                <button class="btn btn-primary" onclick="executeV3('signup')">Execute: signup</button>
+                <button class="btn btn-primary" onclick="executeV3('submit')">Execute: submit</button>
+                <button class="btn btn-primary" onclick="executeV3('checkout')">Execute: checkout</button>
+            </div>
+            <div id="status-programmatic" class="status-box"></div>
+        </div>
+
+        <!-- Method 3: Form with hidden reCAPTCHA -->
+        <div class="card">
+            <h2>Method 3: Protected Form</h2>
+            <p class="description">Complete form where v3 token is fetched and attached before submission.</p>
+            <form id="form-protected" onsubmit="return submitProtectedForm(event)">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" placeholder="john_doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="********" required>
+                </div>
+                <input type="hidden" id="recaptcha-token" name="g-recaptcha-response">
+                <button type="submit" class="btn btn-primary">Login (Protected)</button>
+                <div id="status-protected" class="status-box"></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        var SITE_KEY = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
+
+        function onSubmitV3Auto(token) {
+            var el = document.getElementById('status-auto');
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>v3 token received (auto-bind)!</strong><div class="token-display">' + token + '</div>';
+        }
+
+        function executeV3(action) {
+            var el = document.getElementById('status-programmatic');
+            el.className = 'status-box show status-info';
+            el.textContent = 'Executing reCAPTCHA v3 for action: ' + action + '...';
+
+            grecaptcha.ready(function() {
+                grecaptcha.execute(SITE_KEY, {action: action}).then(function(token) {
+                    el.className = 'status-box show status-success';
+                    el.innerHTML = '<strong>Action: ' + action + '</strong> &mdash; Token received!<div class="token-display">' + token + '</div>' +
+                        '<p style="margin-top:0.5rem;font-size:0.85rem;color:var(--text-muted);">In production, send this token to your server and call siteverify to get the score.</p>';
+                });
+            });
+        }
+
+        function submitProtectedForm(e) {
+            e.preventDefault();
+            var el = document.getElementById('status-protected');
+            el.className = 'status-box show status-info';
+            el.textContent = 'Getting reCAPTCHA v3 token...';
+
+            grecaptcha.ready(function() {
+                grecaptcha.execute(SITE_KEY, {action: 'login'}).then(function(token) {
+                    document.getElementById('recaptcha-token').value = token;
+                    el.className = 'status-box show status-success';
+                    el.innerHTML = '<strong>Form ready to submit!</strong> Token attached to hidden field.<div class="token-display">' + token + '</div>';
+                });
+            });
+            return false;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slider CAPTCHA - Test Page</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <style>
+        .slider-captcha-container {
+            position: relative;
+            width: 340px;
+            max-width: 100%;
+            margin: 0.5rem 0;
+            user-select: none;
+        }
+        .slider-canvas-wrapper {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid var(--border);
+        }
+        .slider-canvas-wrapper canvas {
+            display: block;
+        }
+        .slider-track {
+            position: relative;
+            height: 44px;
+            background: #e2e8f0;
+            border-radius: 0 0 8px 8px;
+            border: 2px solid var(--border);
+            border-top: none;
+            display: flex;
+            align-items: center;
+        }
+        .slider-track-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.85rem;
+            font-weight: 500;
+            pointer-events: none;
+        }
+        .slider-thumb {
+            position: absolute;
+            left: 0;
+            width: 44px;
+            height: 44px;
+            background: #fff;
+            border: 2px solid #cbd5e1;
+            border-radius: 0 0 0 6px;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: var(--primary);
+            transition: background 0.15s;
+            z-index: 2;
+        }
+        .slider-thumb:hover {
+            background: #f1f5f9;
+        }
+        .slider-thumb:active {
+            cursor: grabbing;
+        }
+        .slider-thumb.success {
+            background: #dcfce7;
+            border-color: var(--success);
+            color: var(--success);
+        }
+        .slider-thumb.failed {
+            background: #fee2e2;
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+        .slider-refresh {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 10;
+            background: rgba(255,255,255,0.85);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .slider-refresh:hover {
+            background: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">&larr; Back to Dashboard</a>
+
+        <div class="page-header">
+            <h1>Slider CAPTCHA</h1>
+            <p>Drag the puzzle piece to the matching position</p>
+        </div>
+
+        <div class="key-info">
+            <strong>Self-hosted:</strong> Canvas-based slider puzzle. No external API needed. Works offline.
+        </div>
+
+        <!-- Standard Slider -->
+        <div class="card">
+            <h2>Standard Slider</h2>
+            <p class="description">Drag the slider to move the puzzle piece into the correct slot. Tolerance: &plusmn;5px.</p>
+            <form id="form-1" onsubmit="return handleFormSubmit(event, 'slider1', 'status-1')">
+                <div class="form-group">
+                    <label for="email-1">Email</label>
+                    <input type="email" id="email-1" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Complete the puzzle:</label>
+                    <div class="slider-captcha-container" id="slider1"></div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-1" disabled>Submit</button>
+                <div id="status-1" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Stricter tolerance -->
+        <div class="card">
+            <h2>Strict Tolerance (&plusmn;3px)</h2>
+            <p class="description">A tighter tolerance requires more precise slider placement.</p>
+            <form id="form-2" onsubmit="return handleFormSubmit(event, 'slider2', 'status-2')">
+                <div class="form-group">
+                    <label for="username-2">Username</label>
+                    <input type="text" id="username-2" name="username" placeholder="john_doe" required>
+                </div>
+                <div class="form-group">
+                    <label>Complete the puzzle:</label>
+                    <div class="slider-captcha-container" id="slider2"></div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-2" disabled>Register</button>
+                <div id="status-2" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Simple Slide to Unlock -->
+        <div class="card">
+            <h2>Slide to Unlock</h2>
+            <p class="description">Simpler variant: slide to the end to verify. No puzzle piece.</p>
+            <form id="form-3" onsubmit="return handleFormSubmit(event, 'unlock1', 'status-3')">
+                <div class="form-group">
+                    <label for="email-3">Email</label>
+                    <input type="email" id="email-3" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Slide to verify:</label>
+                    <div class="slider-captcha-container" id="unlock1"></div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-3" disabled>Submit</button>
+                <div id="status-3" class="status-box"></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ===== Slider CAPTCHA Engine =====
+        function createSliderCaptcha(containerId, options) {
+            var defaults = {
+                width: 340,
+                height: 180,
+                pieceSize: 42,
+                tolerance: 5,
+                type: 'puzzle', // 'puzzle' or 'unlock'
+                buttonId: null,
+                onSuccess: null,
+                onFail: null
+            };
+            var cfg = Object.assign({}, defaults, options);
+            var container = document.getElementById(containerId);
+            container.innerHTML = '';
+            container.style.width = cfg.width + 'px';
+
+            if (cfg.type === 'puzzle') {
+                createPuzzleSlider(container, containerId, cfg);
+            } else {
+                createUnlockSlider(container, containerId, cfg);
+            }
+        }
+
+        function createPuzzleSlider(container, id, cfg) {
+            // Canvas wrapper
+            var wrapper = document.createElement('div');
+            wrapper.className = 'slider-canvas-wrapper';
+
+            var bgCanvas = document.createElement('canvas');
+            bgCanvas.width = cfg.width;
+            bgCanvas.height = cfg.height;
+            wrapper.appendChild(bgCanvas);
+
+            var refreshBtn = document.createElement('button');
+            refreshBtn.className = 'slider-refresh';
+            refreshBtn.type = 'button';
+            refreshBtn.innerHTML = '&#x21bb;';
+            refreshBtn.title = 'New puzzle';
+            wrapper.appendChild(refreshBtn);
+
+            container.appendChild(wrapper);
+
+            // Slider track
+            var track = document.createElement('div');
+            track.className = 'slider-track';
+            var trackText = document.createElement('span');
+            trackText.className = 'slider-track-text';
+            trackText.textContent = 'Drag to complete the puzzle';
+            track.appendChild(trackText);
+
+            var thumb = document.createElement('div');
+            thumb.className = 'slider-thumb';
+            thumb.innerHTML = '&#x2794;';
+            track.appendChild(thumb);
+
+            container.appendChild(track);
+
+            // State
+            var targetX = 0;
+            var verified = false;
+
+            function init() {
+                verified = false;
+                thumb.style.left = '0px';
+                thumb.className = 'slider-thumb';
+                trackText.textContent = 'Drag to complete the puzzle';
+                if (cfg.buttonId) document.getElementById(cfg.buttonId).disabled = true;
+
+                var ctx = bgCanvas.getContext('2d');
+                // Draw a gradient background
+                var grad = ctx.createLinearGradient(0, 0, cfg.width, cfg.height);
+                grad.addColorStop(0, randomPastel());
+                grad.addColorStop(0.5, randomPastel());
+                grad.addColorStop(1, randomPastel());
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, cfg.width, cfg.height);
+
+                // Add random shapes
+                for (var i = 0; i < 15; i++) {
+                    ctx.fillStyle = randomPastel();
+                    ctx.beginPath();
+                    ctx.arc(Math.random() * cfg.width, Math.random() * cfg.height,
+                            Math.random() * 30 + 10, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Piece position
+                targetX = Math.floor(Math.random() * (cfg.width - cfg.pieceSize * 3 - 20)) + cfg.pieceSize + 40;
+                var pieceY = Math.floor(Math.random() * (cfg.height - cfg.pieceSize - 20)) + 10;
+
+                // Draw slot (dark cutout)
+                drawPiece(ctx, targetX, pieceY, cfg.pieceSize, 'slot');
+
+                // Draw piece at left (draggable preview)
+                drawPiece(ctx, 10, pieceY, cfg.pieceSize, 'piece');
+            }
+
+            function drawPiece(ctx, x, y, size, type) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + size * 0.4, y);
+                // Tab on top
+                ctx.arc(x + size * 0.5, y, size * 0.1, Math.PI, 0, false);
+                ctx.lineTo(x + size, y);
+                ctx.lineTo(x + size, y + size * 0.4);
+                // Tab on right
+                ctx.arc(x + size, y + size * 0.5, size * 0.1, -Math.PI / 2, Math.PI / 2, false);
+                ctx.lineTo(x + size, y + size);
+                ctx.lineTo(x, y + size);
+                ctx.lineTo(x, y);
+                ctx.closePath();
+
+                if (type === 'slot') {
+                    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = 'rgba(79, 70, 229, 0.7)';
+                    ctx.fill();
+                    ctx.strokeStyle = '#4338ca';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // Drag logic
+            var dragging = false;
+            var startX = 0;
+            var maxLeft = cfg.width - 44;
+
+            thumb.addEventListener('mousedown', function(e) {
+                if (verified) return;
+                dragging = true;
+                startX = e.clientX;
+                e.preventDefault();
+            });
+
+            thumb.addEventListener('touchstart', function(e) {
+                if (verified) return;
+                dragging = true;
+                startX = e.touches[0].clientX;
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', handleMove);
+            document.addEventListener('touchmove', handleMove);
+
+            function handleMove(e) {
+                if (!dragging) return;
+                var clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+                var dx = clientX - startX;
+                var newLeft = Math.max(0, Math.min(dx, maxLeft));
+                thumb.style.left = newLeft + 'px';
+            }
+
+            document.addEventListener('mouseup', handleUp);
+            document.addEventListener('touchend', handleUp);
+
+            function handleUp() {
+                if (!dragging) return;
+                dragging = false;
+                var currentLeft = parseInt(thumb.style.left) || 0;
+
+                // Map thumb position to canvas X
+                var mappedX = (currentLeft / maxLeft) * (cfg.width - cfg.pieceSize);
+
+                if (Math.abs(mappedX - targetX) <= cfg.tolerance) {
+                    verified = true;
+                    thumb.className = 'slider-thumb success';
+                    thumb.innerHTML = '&#10003;';
+                    trackText.textContent = 'Verified!';
+                    if (cfg.buttonId) document.getElementById(cfg.buttonId).disabled = false;
+                    if (cfg.onSuccess) cfg.onSuccess();
+                } else {
+                    thumb.className = 'slider-thumb failed';
+                    thumb.innerHTML = '&#10007;';
+                    trackText.textContent = 'Try again';
+                    if (cfg.onFail) cfg.onFail();
+                    setTimeout(function() {
+                        thumb.style.left = '0px';
+                        thumb.className = 'slider-thumb';
+                        thumb.innerHTML = '&#x2794;';
+                        trackText.textContent = 'Drag to complete the puzzle';
+                    }, 800);
+                }
+            }
+
+            refreshBtn.addEventListener('click', init);
+            init();
+        }
+
+        function createUnlockSlider(container, id, cfg) {
+            var track = document.createElement('div');
+            track.className = 'slider-track';
+            track.style.borderRadius = '8px';
+            track.style.border = '2px solid var(--border)';
+            track.style.height = '50px';
+
+            var trackText = document.createElement('span');
+            trackText.className = 'slider-track-text';
+            trackText.textContent = 'Slide to verify \u2192';
+            track.appendChild(trackText);
+
+            var thumb = document.createElement('div');
+            thumb.className = 'slider-thumb';
+            thumb.style.borderRadius = '6px';
+            thumb.style.height = '50px';
+            thumb.style.width = '50px';
+            thumb.innerHTML = '&#x2794;';
+            track.appendChild(thumb);
+
+            container.appendChild(track);
+
+            var dragging = false, startX = 0, verified = false;
+            var maxLeft = cfg.width - 50;
+            var threshold = maxLeft * 0.9;
+
+            thumb.addEventListener('mousedown', function(e) {
+                if (verified) return;
+                dragging = true;
+                startX = e.clientX;
+                e.preventDefault();
+            });
+
+            thumb.addEventListener('touchstart', function(e) {
+                if (verified) return;
+                dragging = true;
+                startX = e.touches[0].clientX;
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', handleMove);
+            document.addEventListener('touchmove', handleMove);
+
+            function handleMove(e) {
+                if (!dragging) return;
+                var clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+                var dx = clientX - startX;
+                var newLeft = Math.max(0, Math.min(dx, maxLeft));
+                thumb.style.left = newLeft + 'px';
+            }
+
+            document.addEventListener('mouseup', handleUp);
+            document.addEventListener('touchend', handleUp);
+
+            function handleUp() {
+                if (!dragging) return;
+                dragging = false;
+                var currentLeft = parseInt(thumb.style.left) || 0;
+
+                if (currentLeft >= threshold) {
+                    verified = true;
+                    thumb.style.left = maxLeft + 'px';
+                    thumb.className = 'slider-thumb success';
+                    thumb.innerHTML = '&#10003;';
+                    trackText.textContent = 'Verified!';
+                    if (cfg.buttonId) document.getElementById(cfg.buttonId).disabled = false;
+                } else {
+                    thumb.style.left = '0px';
+                }
+            }
+        }
+
+        function randomPastel() {
+            var r = Math.floor(Math.random() * 100 + 155);
+            var g = Math.floor(Math.random() * 100 + 155);
+            var b = Math.floor(Math.random() * 100 + 155);
+            return 'rgb(' + r + ',' + g + ',' + b + ')';
+        }
+
+        function handleFormSubmit(e, sliderId, statusId) {
+            e.preventDefault();
+            var el = document.getElementById(statusId);
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>Form submitted successfully!</strong> Slider verification passed.';
+            return false;
+        }
+
+        // Initialize sliders
+        createSliderCaptcha('slider1', {
+            buttonId: 'btn-1',
+            tolerance: 5,
+            type: 'puzzle'
+        });
+
+        createSliderCaptcha('slider2', {
+            buttonId: 'btn-2',
+            tolerance: 3,
+            type: 'puzzle'
+        });
+
+        createSliderCaptcha('unlock1', {
+            buttonId: 'btn-3',
+            type: 'unlock'
+        });
+    </script>
+</body>
+</html>

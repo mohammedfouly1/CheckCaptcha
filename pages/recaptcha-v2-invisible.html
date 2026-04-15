@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>reCAPTCHA v2 Invisible - Test Page</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">&larr; Back to Dashboard</a>
+
+        <div class="page-header">
+            <h1>reCAPTCHA v2 &mdash; Invisible</h1>
+            <p>No visible checkbox &mdash; triggered on button click or programmatically</p>
+        </div>
+
+        <div class="key-info">
+            <strong>Test Site Key:</strong> <code>6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI</code><br>
+            <small>Same Google test key works for invisible mode. <a href="https://developers.google.com/recaptcha/docs/invisible" target="_blank">Docs</a></small>
+        </div>
+
+        <!-- Method 1: Auto-bind to button -->
+        <div class="card">
+            <h2>Method 1: Auto-bind to Button</h2>
+            <p class="description">The <code>g-recaptcha</code> class on the button auto-binds the invisible challenge. Clicking the button triggers verification.</p>
+            <form id="form-autobind" action="javascript:void(0);">
+                <div class="form-group">
+                    <label for="name-1">Full Name</label>
+                    <input type="text" id="name-1" name="name" placeholder="John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="email-1">Email</label>
+                    <input type="email" id="email-1" name="email" placeholder="user@example.com" required>
+                </div>
+                <button class="g-recaptcha btn btn-primary"
+                        data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
+                        data-callback="onSubmitAutobind"
+                        data-badge="bottomright">
+                    Submit (Auto-bind)
+                </button>
+                <div id="status-autobind" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Method 2: Programmatic invoke -->
+        <div class="card">
+            <h2>Method 2: Programmatic Invoke</h2>
+            <p class="description">Client-side validation first, then <code>grecaptcha.execute()</code> is called programmatically.</p>
+            <form id="form-programmatic" onsubmit="return validateAndExecute(event)">
+                <div class="form-group">
+                    <label for="name-2">Full Name <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="name-2" name="name" placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label for="email-2">Email <span style="color:var(--danger)">*</span></label>
+                    <input type="email" id="email-2" name="email" placeholder="user@example.com">
+                </div>
+                <div id="recaptcha-programmatic" class="g-recaptcha"
+                     data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
+                     data-callback="onSubmitProgrammatic"
+                     data-size="invisible">
+                </div>
+                <button type="submit" class="btn btn-primary">Submit (Programmatic)</button>
+                <div id="status-programmatic" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Method 3: Badge positions -->
+        <div class="card">
+            <h2>Method 3: Badge Positions</h2>
+            <p class="description">Invisible reCAPTCHA shows a badge. Test different positions: <code>bottomright</code>, <code>bottomleft</code>, <code>inline</code>.</p>
+            <form id="form-badge" action="javascript:void(0);">
+                <div class="form-group">
+                    <label for="email-3">Email</label>
+                    <input type="email" id="email-3" name="email" placeholder="user@example.com" required>
+                </div>
+                <button class="g-recaptcha btn btn-primary"
+                        data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
+                        data-callback="onSubmitBadge"
+                        data-badge="inline">
+                    Submit (Inline Badge)
+                </button>
+                <div id="status-badge" class="status-box"></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function onSubmitAutobind(token) {
+            var el = document.getElementById('status-autobind');
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>Invisible reCAPTCHA passed!</strong> Token received:<div class="token-display">' + token + '</div>';
+        }
+
+        function validateAndExecute(e) {
+            e.preventDefault();
+            var name = document.getElementById('name-2').value.trim();
+            var email = document.getElementById('email-2').value.trim();
+            var statusEl = document.getElementById('status-programmatic');
+
+            if (!name || !email) {
+                statusEl.className = 'status-box show status-error';
+                statusEl.textContent = 'Please fill in all required fields before submitting.';
+                return false;
+            }
+
+            // Run reCAPTCHA programmatically
+            grecaptcha.execute();
+            return false;
+        }
+
+        function onSubmitProgrammatic(token) {
+            var el = document.getElementById('status-programmatic');
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>Validation passed + reCAPTCHA verified!</strong><div class="token-display">' + token + '</div>';
+        }
+
+        function onSubmitBadge(token) {
+            var el = document.getElementById('status-badge');
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>Submitted with inline badge!</strong> Token:<div class="token-display">' + token + '</div>';
+        }
+    </script>
+</body>
+</html>

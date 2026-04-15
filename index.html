@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAPTCHA Test Pages</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="page-header">
+            <h1>CAPTCHA Test Pages</h1>
+            <p>Sample pages with different CAPTCHA types for integration testing</p>
+        </div>
+
+        <div class="key-info">
+            <strong>Note:</strong> All pages use official <strong>test/demo site keys</strong> provided by each CAPTCHA provider.
+            These keys always pass verification and are safe for development &amp; testing.
+            Pages requiring HTTP must be served via <code>python server.py</code> (see README).
+        </div>
+
+        <!-- Google reCAPTCHA -->
+        <div class="section-title">Google reCAPTCHA</div>
+        <div class="captcha-grid">
+            <a href="pages/recaptcha-v2-checkbox.html" class="captcha-card">
+                <h3>reCAPTCHA v2 &mdash; Checkbox</h3>
+                <p>"I'm not a robot" checkbox widget. User clicks to verify. May show image challenges.</p>
+                <div class="badges">
+                    <span class="badge badge-provider">Google</span>
+                    <span class="badge badge-test">Test Key</span>
+                </div>
+            </a>
+            <a href="pages/recaptcha-v2-invisible.html" class="captcha-card">
+                <h3>reCAPTCHA v2 &mdash; Invisible</h3>
+                <p>No visible checkbox. Triggered on button click or programmatically. Badge shown.</p>
+                <div class="badges">
+                    <span class="badge badge-provider">Google</span>
+                    <span class="badge badge-test">Test Key</span>
+                </div>
+            </a>
+            <a href="pages/recaptcha-v3.html" class="captcha-card">
+                <h3>reCAPTCHA v3 &mdash; Score-based</h3>
+                <p>No user interaction. Returns a score (0.0 &ndash; 1.0) indicating bot probability.</p>
+                <div class="badges">
+                    <span class="badge badge-provider">Google</span>
+                    <span class="badge badge-test">Test Key</span>
+                </div>
+            </a>
+        </div>
+
+        <!-- Third-Party Providers -->
+        <div class="section-title">Third-Party Providers</div>
+        <div class="captcha-grid">
+            <a href="pages/hcaptcha.html" class="captcha-card">
+                <h3>hCaptcha</h3>
+                <p>Privacy-focused CAPTCHA. Checkbox + image challenges. API-compatible with reCAPTCHA.</p>
+                <div class="badges">
+                    <span class="badge badge-provider">hCaptcha</span>
+                    <span class="badge badge-test">Test Key</span>
+                </div>
+            </a>
+            <a href="pages/cloudflare-turnstile.html" class="captcha-card">
+                <h3>Cloudflare Turnstile</h3>
+                <p>Non-interactive smart challenge. Visible, invisible, and forced-interactive modes.</p>
+                <div class="badges">
+                    <span class="badge badge-provider">Cloudflare</span>
+                    <span class="badge badge-test">Test Key</span>
+                </div>
+            </a>
+        </div>
+
+        <!-- Social Media CAPTCHAs -->
+        <div class="section-title">Social Media CAPTCHAs</div>
+        <div class="captcha-grid">
+            <a href="pages/funcaptcha.html" class="captcha-card">
+                <h3>FunCaptcha (Arkose Labs)</h3>
+                <p>Image rotation, object matching, dice &amp; animal challenges. Used by Facebook, Instagram, LinkedIn, Twitter/X.</p>
+                <div class="badges">
+                    <span class="badge badge-provider">Arkose Labs</span>
+                    <span class="badge badge-custom">Simulated</span>
+                </div>
+            </a>
+        </div>
+
+        <!-- Custom / Self-Hosted -->
+        <div class="section-title">Custom / Self-Hosted</div>
+        <div class="captcha-grid">
+            <a href="pages/math-captcha.html" class="captcha-card">
+                <h3>Math CAPTCHA</h3>
+                <p>Simple arithmetic challenge (addition, subtraction, multiplication). Pure JavaScript.</p>
+                <div class="badges">
+                    <span class="badge badge-custom">Custom</span>
+                    <span class="badge badge-test">No API Key</span>
+                </div>
+            </a>
+            <a href="pages/image-text-captcha.html" class="captcha-card">
+                <h3>Image/Text CAPTCHA</h3>
+                <p>Distorted text rendered on canvas. User types the characters they see.</p>
+                <div class="badges">
+                    <span class="badge badge-custom">Custom</span>
+                    <span class="badge badge-test">No API Key</span>
+                </div>
+            </a>
+            <a href="pages/slider-captcha.html" class="captcha-card">
+                <h3>Slider CAPTCHA</h3>
+                <p>Drag the puzzle piece to the correct position. Tests human mouse interaction.</p>
+                <div class="badges">
+                    <span class="badge badge-custom">Custom</span>
+                    <span class="badge badge-test">No API Key</span>
+                </div>
+            </a>
+        </div>
+    </div>
+</body>
+</html>

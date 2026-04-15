@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloudflare Turnstile - Test Page</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">&larr; Back to Dashboard</a>
+
+        <div class="page-header">
+            <h1>Cloudflare Turnstile</h1>
+            <p>Non-interactive smart challenge &mdash; replaces traditional CAPTCHAs</p>
+        </div>
+
+        <div class="key-info">
+            <strong>Test Sitekeys (official Cloudflare dummy keys):</strong><br>
+            <code>1x00000000000000000000AA</code> &mdash; Always passes (visible)<br>
+            <code>2x00000000000000000000AB</code> &mdash; Always fails (visible)<br>
+            <code>1x00000000000000000000BB</code> &mdash; Always passes (invisible)<br>
+            <code>3x00000000000000000000FF</code> &mdash; Forces interactive challenge<br>
+            <small><a href="https://developers.cloudflare.com/turnstile/troubleshooting/testing/" target="_blank">Docs</a></small>
+        </div>
+
+        <!-- Always Pass -->
+        <div class="card">
+            <h2>Always Pass (Visible)</h2>
+            <p class="description">Uses test key <code>1x00000000000000000000AA</code> &mdash; widget always succeeds.</p>
+            <form id="form-pass" onsubmit="return handleSubmit(event, 'status-pass')">
+                <div class="form-group">
+                    <label for="email-pass">Email</label>
+                    <input type="email" id="email-pass" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="captcha-area">
+                    <div class="cf-turnstile"
+                         data-sitekey="1x00000000000000000000AA"
+                         data-callback="onPassSuccess"
+                         data-theme="light">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-pass" disabled>Submit</button>
+                <div id="status-pass" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Always Fail -->
+        <div class="card">
+            <h2>Always Fail (Visible)</h2>
+            <p class="description">Uses test key <code>2x00000000000000000000AB</code> &mdash; widget always fails.</p>
+            <form id="form-fail" onsubmit="return handleSubmit(event, 'status-fail')">
+                <div class="form-group">
+                    <label for="email-fail">Email</label>
+                    <input type="email" id="email-fail" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="captcha-area">
+                    <div class="cf-turnstile"
+                         data-sitekey="2x00000000000000000000AB"
+                         data-callback="onFailSuccess"
+                         data-error-callback="onFailError"
+                         data-theme="light">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-fail" disabled>Submit</button>
+                <div id="status-fail" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Invisible -->
+        <div class="card">
+            <h2>Invisible Mode (Always Pass)</h2>
+            <p class="description">Uses test key <code>1x00000000000000000000BB</code> &mdash; invisible widget, always succeeds.</p>
+            <form id="form-invisible" onsubmit="return handleSubmit(event, 'status-invisible')">
+                <div class="form-group">
+                    <label for="email-invisible">Email</label>
+                    <input type="email" id="email-invisible" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="captcha-area">
+                    <div class="cf-turnstile"
+                         data-sitekey="1x00000000000000000000BB"
+                         data-callback="onInvisibleSuccess">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-invisible" disabled>Submit</button>
+                <div id="status-invisible" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Interactive Challenge -->
+        <div class="card">
+            <h2>Forced Interactive Challenge</h2>
+            <p class="description">Uses test key <code>3x00000000000000000000FF</code> &mdash; forces a user interaction challenge.</p>
+            <form id="form-interactive" onsubmit="return handleSubmit(event, 'status-interactive')">
+                <div class="form-group">
+                    <label for="email-interactive">Email</label>
+                    <input type="email" id="email-interactive" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="captcha-area">
+                    <div class="cf-turnstile"
+                         data-sitekey="3x00000000000000000000FF"
+                         data-callback="onInteractiveSuccess"
+                         data-theme="light">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-interactive" disabled>Submit</button>
+                <div id="status-interactive" class="status-box"></div>
+            </form>
+        </div>
+
+        <!-- Dark Theme -->
+        <div class="card">
+            <h2>Dark Theme</h2>
+            <p class="description">Turnstile with <code>data-theme="dark"</code>.</p>
+            <form id="form-dark" onsubmit="return handleSubmit(event, 'status-dark')">
+                <div class="form-group">
+                    <label for="email-dark">Email</label>
+                    <input type="email" id="email-dark" name="email" placeholder="user@example.com" required>
+                </div>
+                <div class="captcha-area" style="background: #222; padding: 1rem; border-radius: 8px;">
+                    <div class="cf-turnstile"
+                         data-sitekey="1x00000000000000000000AA"
+                         data-callback="onDarkSuccess"
+                         data-theme="dark">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btn-dark" disabled>Submit</button>
+                <div id="status-dark" class="status-box"></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function onPassSuccess(token) {
+            document.getElementById('btn-pass').disabled = false;
+            showToken('status-pass', token, 'Turnstile passed!');
+        }
+        function onFailSuccess(token) {
+            document.getElementById('btn-fail').disabled = false;
+            showToken('status-fail', token, 'Turnstile passed (unexpected)!');
+        }
+        function onFailError() {
+            var el = document.getElementById('status-fail');
+            el.className = 'status-box show status-error';
+            el.innerHTML = '<strong>Turnstile failed (expected behavior for this test key).</strong>';
+        }
+        function onInvisibleSuccess(token) {
+            document.getElementById('btn-invisible').disabled = false;
+            showToken('status-invisible', token, 'Invisible Turnstile passed!');
+        }
+        function onInteractiveSuccess(token) {
+            document.getElementById('btn-interactive').disabled = false;
+            showToken('status-interactive', token, 'Interactive challenge completed!');
+        }
+        function onDarkSuccess(token) {
+            document.getElementById('btn-dark').disabled = false;
+            showToken('status-dark', token, 'Dark theme Turnstile passed!');
+        }
+
+        function showToken(id, token, label) {
+            var el = document.getElementById(id);
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>' + label + '</strong> Token:<div class="token-display">' + token + '</div>';
+        }
+
+        function handleSubmit(e, statusId) {
+            e.preventDefault();
+            var el = document.getElementById(statusId);
+            el.className = 'status-box show status-success';
+            el.innerHTML = '<strong>Form submitted successfully!</strong>';
+            return false;
+        }
+    </script>
+</body>
+</html>
